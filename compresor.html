@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compresor de Imágenes</title>
+    <!-- 1. Estilos CSS para la herramienta -->
+    <style>
+        body {
+            margin: 0;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+        .compressor-container {
+            font-family: Arial, sans-serif;
+            border: 1px solid #ccc;
+            padding: 20px;
+            border-radius: 8px;
+            max-width: 714px;
+            margin: 20px auto;
+            background-color: #f9f9f9;
+            box-sizing: border-box;
+        }
+        .compressor-container h3 {
+            margin-top: 0;
+            text-align: center;
+        }
+        .compressor-container label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .compressor-container input, .compressor-container button {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+        .compressor-container input[type="file"] {
+            padding: 5px;
+        }
+        .compressor-container button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .compressor-container button:hover {
+            background-color: #0056b3;
+        }
+        #statusMessage {
+            font-weight: bold;
+            margin-top: 15px;
+            text-align: center;
+        }
+        #downloadLinkContainer {
+            text-align: center;
+        }
+        #downloadLinkContainer a {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 10px 15px;
+            background-color: #28a745;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 2. Estructura HTML de la Herramienta -->
+    <div class="compressor-container">
+        <h3>Compresor de Imágenes Online</h3>
+        
+        <label for="imageInput">1. Selecciona tu imagen:</label>
+        <input type="file" id="imageInput" accept="image/*">
+    
+        <label for="sizeInput">2. Introduce el tamaño máximo deseado (en KiB):</label>
+        <input type="text" inputmode="decimal" id="sizeInput" placeholder="Ej: 47.2 (puedes usar punto o coma)" value="47.2">
+    
+        <button id="compressBtn">3. Comprimir Imagen</button>
+    
+        <div id="statusMessage"></div>
+        <div id="downloadLinkContainer"></div>
+    </div>
+
+    <!-- 3. Importamos la librería de compresión -->
+    <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.1/dist/browser-image-compression.js"></script>
+
+    <!-- 4. Nuestro código JavaScript que hace funcionar la herramienta -->
+    <script>
+        const imageInputElement = document.getElementById('imageInput');
+        const sizeInputElement = document.getElementById('sizeInput');
+        const compressButtonElement = document.getElementById('compressBtn');
+        const statusMessageElement = document.getElementById('statusMessage');
+        const downloadLinkContainerElement = document.getElementById('downloadLinkContainer');
+
+        compressButtonElement.addEventListener('click', async () => {
+            if (imageInputElement.files.length === 0) {
+                statusMessageElement.textContent = 'Por favor, selecciona una imagen primero.';
+                statusMessageElement.style.color = 'red';
+                return;
+            }
+
+            const userInput = sizeInputElement.value.replace(',', '.');
+            const targetSizeKiB = parseFloat(userInput);
+
+            if (isNaN(targetSizeKiB) || targetSizeKiB <= 0) {
+                statusMessageElement.textContent = 'Por favor, introduce un tamaño objetivo válido.';
+                statusMessageElement.style.color = 'red';
+                return;
+            }
+
+            const imageFile = imageInputElement.files[0];
+            const originalSizeKiB = (imageFile.size / 1024).toFixed(2);
+            statusMessageElement.textContent = `Comprimiendo... (Tamaño original: ${originalSizeKiB} KiB)`;
+            statusMessageElement.style.color = 'blue';
+            downloadLinkContainerElement.innerHTML = ''; 
+
+            const options = {
+                maxSizeMB: targetSizeKiB / 1024,
+                maxWidthOrHeight: 1920,
+                useWebWorker: true
+            }
+
+            try {
+                const compressedFile = await imageCompression(imageFile, options);
+                const compressedSizeKiB = (compressedFile.size / 1024).toFixed(2);
+                
+                statusMessageElement.textContent = `\u00A1Éxito! Tamaño final: ${compressedSizeKiB} KiB`;
+                statusMessageElement.style.color = 'green';
+
+                const downloadUrl = URL.createObjectURL(compressedFile);
+                const downloadLink = document.createElement('a');
+                downloadLink.href = downloadUrl;
+
+                const originalFileName = imageFile.name;
+                const lastDotIndex = originalFileName.lastIndexOf('.');
+                const nameWithoutExtension = originalFileName.substring(0, lastDotIndex);
+                const extension = originalFileName.substring(lastDotIndex);
+                downloadLink.download = `${nameWithoutExtension}-comprimida${extension}`;
+                
+                downloadLink.textContent = 'Descargar Imagen Comprimida';
+                downloadLinkContainerElement.appendChild(downloadLink);
+
+            } catch (error) {
+                statusMessageElement.textContent = `Error: ${error.message}`;
+                statusMessageElement.style.color = 'red';
+                console.error(error);
+            }
+        });
+    </script>
+</body>
+</html>
